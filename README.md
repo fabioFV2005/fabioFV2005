@@ -9,7 +9,7 @@ I'm a developer who loves writing code and gets just as curious about how it bre
 - **ICPC 2026:** qualified for the regionals at the contest in Sucre, Bolivia
 - **Hackathons:** winner
 - **NASA Space Apps Challenge:** participant
-- **Research and innovation:** recognized for excellence
+- **Research:** Merit for Excellence in Research 2025, Universidad Franz Tamayo (UNIFRANZ), for contributions to academic conferences
 
 <img src="assets/contest.jpg" width="100%" alt="Two teammates in black shirts share one computer at a programming contest, with balloons floating above the other teams.">
 
@@ -45,6 +45,13 @@ Reads body and hand keypoints from video to recognize signs, with a mobile app i
 
 **[Mini Jest](https://github.com/fabioFV2005/framework_testing_js)** · JavaScript<br>
 A tiny testing framework I wrote to understand what happens when a test runs.
+
+## Always learning
+
+- **Security:** Ethical Hacker, Cisco Networking Academy (2026)
+- **Agentic AI:** Claude Code 101 and Introduction to Model Context Protocol, Anthropic (2026)
+- **Backend:** NestJS and microservices, .NET Core with SQL Server and JWT, Udemy
+- **Languages:** advanced Python and modern JavaScript, Udemy
 
 ## Let's talk
 
