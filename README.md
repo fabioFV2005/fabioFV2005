@@ -7,7 +7,7 @@ I'm a developer who loves writing code and gets just as curious about how it bre
 **I work with:** Java, Python, TypeScript, JavaScript, C++, React, Node.js, FastAPI, TensorFlow
 
 - **ICPC 2026:** qualified for the regionals at the contest in Sucre, Bolivia
-- **Fintech Bicentennial Hackathon 2025:** winner with AyniNet, a team project for rural Bolivia that validates payments without internet. It identifies people by face and fingerprint, sends receipts by SMS and runs on solar power ([read the story, in Spanish](https://dplnews.com/bolivia-tecnologia-con-impacto-estudiantes-de-unifranz-ganan-hackathon-nacional-con-propuesta-de-inclusion-financiera-rural/))
+- **Fintech Bicentennial Hackathon 2025:** winner with AyniNet, which validates payments without internet in rural Bolivia. I led the team and built the application, from architecture and design patterns through the whole development cycle. It identifies people by face and fingerprint, sends receipts by SMS and runs on solar power ([read the story, in Spanish](https://dplnews.com/bolivia-tecnologia-con-impacto-estudiantes-de-unifranz-ganan-hackathon-nacional-con-propuesta-de-inclusion-financiera-rural/))
 - **NASA Space Apps Challenge:** participant
 - **Research:** Merit for Excellence in Research 2025, Universidad Franz Tamayo (UNIFRANZ), for contributions to academic conferences
 
