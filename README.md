@@ -7,7 +7,7 @@ I'm a developer who loves writing code and gets just as curious about how it bre
 **I work with:** Java, Python, TypeScript, JavaScript, C++, React, Node.js, FastAPI, TensorFlow
 
 - **ICPC 2026:** qualified for the regionals at the contest in Sucre, Bolivia
-- **Hackathons:** winner
+- **Fintech Bicentennial Hackathon:** winner, organized by Takenos
 - **NASA Space Apps Challenge:** participant
 - **Research:** Merit for Excellence in Research 2025, Universidad Franz Tamayo (UNIFRANZ), for contributions to academic conferences
 
@@ -19,9 +19,33 @@ I'm a developer who loves writing code and gets just as curious about how it bre
 
 I practice programming logic every day. I often keep my first solution next to the improved one, because the distance between them is what I actually learned.
 
+### Two pointers: stop checking what can't win
+
 <img src="assets/two-pointers.svg" width="100%" alt="Animation of Container With Most Water solved two ways. Checking every pair takes 36 comparisons, two pointers takes 8, and both find the best area of 49.">
 
-This is Container With Most Water, running on the same input as [my C++ solution](https://github.com/fabioFV2005/cpp-algorithms-and-data-structures/blob/HEAD/techniques/two_pointers/11-ContainerWithMostWater.cpp). There's more in [C++](https://github.com/fabioFV2005/cpp-algorithms-and-data-structures) and [Java](https://github.com/fabioFV2005/java_logic_dsa): sliding window, backtracking, greedy, dynamic programming.
+The shorter wall limits the water, so keeping it can never lead to a better answer. Dropping it rules out a whole group of pairs at once. This runs on the same input as [my C++ solution](https://github.com/fabioFV2005/cpp-algorithms-and-data-structures/blob/HEAD/techniques/two_pointers/11-ContainerWithMostWater.cpp).
+
+### Sliding window: don't redo work you already did
+
+<img src="assets/sliding-window.svg" width="100%" alt="Animation of finding the best sum of five neighbours. Adding every window from scratch reads 40 values, the sliding window reads 19, and both find the best sum of 30.">
+
+Neighbouring windows share almost everything. Subtract the value that leaves, add the one that enters, and the window size stops mattering.
+
+### Why it matters: the input always grows
+
+<img src="assets/complexity.svg" width="100%" alt="Chart of steps against input size. O(n²) shoots up, O(n log n) climbs steadily, O(n) grows in a straight line, O(log n) barely rises and O(1) stays flat.">
+
+Some of my own before and after:
+
+| Problem | First version | Better version | What changed |
+|---|---|---|---|
+| Maximum average subarray | [O(n·k)](https://github.com/fabioFV2005/cpp-algorithms-and-data-structures/blob/HEAD/techniques/sliding_window/541-MaxiumAverageSubArrayI-naiveApproach.cpp) | [O(n)](https://github.com/fabioFV2005/cpp-algorithms-and-data-structures/blob/HEAD/techniques/sliding_window/541-MaxiumAverageSubArrayI-SlidingWindow.cpp) | Sliding window |
+| Product of array except self | [O(n²)](https://github.com/fabioFV2005/java_logic_dsa/blob/HEAD/src/main/java/org/example/exercises/ineficient/ProductArrayExceptSelf.java) | [O(n)](https://github.com/fabioFV2005/java_logic_dsa/blob/HEAD/src/main/java/org/example/exercises/arrays/ProductArrayExceptSelf.java) | Prefix and suffix products |
+| Two sum | [O(n²)](https://github.com/fabioFV2005/cpp-algorithms-and-data-structures/blob/HEAD/vectors/twoSum.cpp) | [O(n log n)](https://github.com/fabioFV2005/cpp-algorithms-and-data-structures/blob/HEAD/techniques/two_pointers/TwoSum.cpp) | Sort, then two pointers |
+| Soldier and bananas | [O(w)](https://github.com/fabioFV2005/cpp-algorithms-and-data-structures/blob/HEAD/math/SoldiersAndBananas-NaiveApproach.cpp) | [O(1)](https://github.com/fabioFV2005/cpp-algorithms-and-data-structures/blob/HEAD/math/SoldiersAndBananas-MathApproach.cpp) | A formula instead of a loop |
+| Hit the lottery | [O(n)](https://github.com/fabioFV2005/java_logic_dsa/blob/HEAD/src/main/java/org/example/exercises/math/HitTheLottery.java) | [O(1)](https://github.com/fabioFV2005/java_logic_dsa/blob/HEAD/src/main/java/org/example/exercises/math/HitTheLotteryOptimized.java) | Division instead of repeated subtraction |
+
+There's more in [C++](https://github.com/fabioFV2005/cpp-algorithms-and-data-structures) and [Java](https://github.com/fabioFV2005/java_logic_dsa): binary search, backtracking, greedy, dynamic programming.
 
 ## AI agents write drafts. I make the decisions.
 

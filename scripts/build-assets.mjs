@@ -5,7 +5,7 @@ import { writeFileSync } from "node:fs";
 const INK = "#17151F", PAPER = "#F6F3EA", YELLOW = "#FFC83D", RED = "#F2503B",
       BLUE = "#3E7BFA", GREEN = "#2FB673", MUTED = "#A9A5B8", BAR = "#4A4659";
 
-const TEXT = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzáéíóúñ0123456789.,:()²'-/";
+const TEXT = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzáéíóúñ0123456789.,:()²·'-/";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 async function face(name, wdth, wght) {
@@ -66,7 +66,37 @@ ${balloons.map(([l, x, y, r, f, c, s], i) => `<g class="rise" style="animation-d
     "Five balloons lettered A to E rise beside the name, like the ones ICPC teams receive for each solved problem.", css, body);
 }
 
-// ---------------------------------------------------------------- race
+// ---------------------------------------------------------------- shared by the algorithm races
+// One value per tick; the last one holds until the loop restarts.
+function ticks(id, vals, tick, total, ease) {
+  const k = [];
+  vals.forEach((v, n) => {
+    k.push(`${pct(n * tick, total)}{${v}}`);
+    if (ease) k.push(`${pct((n + 0.45) * tick, total)}{${v}}`);
+  });
+  k.push(`100%{${vals.at(-1)}}`);
+  return `@keyframes ${id}{${k.join("")}}#${id}{${vals.at(-1)};animation:${id} ${total}s ${ease ? "ease-in-out" : "step-end"} infinite}\n`;
+}
+const showFrom = (id, n, tick, total) =>
+  `@keyframes ${id}{0%{opacity:0}${pct(n * tick, total)}{opacity:1}100%{opacity:1}}#${id}{animation:${id} ${total}s step-end infinite}\n`;
+
+// A number that changes every tick: a vertical strip of values behind a window.
+function counter(id, vals, x, y, label, tick, total) {
+  const uniq = vals.filter((v, i) => v !== vals[i - 1]);
+  let at = -1;
+  const rows = vals.map((v, i) => (v !== vals[i - 1] ? ++at : at));
+  return {
+    css: ticks(id, rows.map(r => `transform:translateY(${-r * 60}px)`), tick, total),
+    svg: `<clipPath id="${id}c"><rect x="${x - 4}" y="${y - 38}" width="108" height="50"/></clipPath>
+<g clip-path="url(#${id}c)"><g id="${id}">${uniq.map((v, n) => `<text class="w" x="${x}" y="${y + n * 60}" font-size="38" fill="${PAPER}">${v}</text>`).join("")}</g></g>
+<text x="${x}" y="${y + 27}" font-size="18" fill="${MUTED}">${label}</text>`,
+  };
+}
+const check = (id, x, y) => `<g id="${id}"><circle cx="${x}" cy="${y}" r="22" fill="${GREEN}"/><path d="M${x - 10} ${y}l7 8l14 -16" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const header = (x0, name, cost) => `<text class="w" x="${x0}" y="52" font-size="23" fill="${PAPER}">${name}</text>
+<text x="${x0 + 340}" y="52" font-size="21" fill="${MUTED}" text-anchor="end">${cost}</text>`;
+
+// ---------------------------------------------------------------- two pointers
 {
   const H = [1, 8, 6, 2, 5, 4, 8, 3, 7];
   const area = (i, j) => (j - i) * Math.min(H[i], H[j]);
@@ -75,48 +105,116 @@ ${balloons.map(([l, x, y, r, f, c, s], i) => `<g class="rise" style="animation-d
   for (let l = 0, r = H.length - 1; l < r;) { fast.push([l, r]); H[l] < H[r] ? l++ : r--; }
 
   const TICK = 0.42, TOTAL = naive.length * TICK + 3.5;
-  const STEP = 40, UNIT = 19, BW = 14, FLOOR = 262;
-  const anim = (id, vals, ease) => { // one value per tick, last one holds
-    const k = [];
-    vals.forEach((v, n) => {
-      k.push(`${pct(n * TICK, TOTAL)}{${v}}`);
-      if (ease) k.push(`${pct((n + 0.45) * TICK, TOTAL)}{${v}}`);
-    });
-    k.push(`100%{${vals.at(-1)}}`);
-    return `@keyframes ${id}{${k.join("")}}#${id}{${vals.at(-1)};animation:${id} ${TOTAL}s ${ease ? "ease-in-out" : "step-end"} infinite}`;
-  };
-
-  let css = "", body = `<rect width="860" height="430" rx="14" fill="${INK}"/>`;
-  const panel = (p, x0, name, cost, steps, ease) => {
+  const STEP = 40, UNIT = 19, BW = 14, FLOOR = 262, CELL = 17;
+  let css = "", body = `<rect width="860" height="510" rx="14" fill="${INK}"/>`;
+  const panel = (p, x0, name, cost, rule, steps, ease) => {
     const bx = i => x0 + 6 + i * STEP;
     let best = 0;
     const bests = steps.map(([i, j]) => (best = Math.max(best, area(i, j))));
-    css += anim(`${p}i`, steps.map(([i]) => `transform:translateX(${bx(i)}px) scaleY(${H[i]})`), ease);
-    css += anim(`${p}j`, steps.map(([, j]) => `transform:translateX(${bx(j)}px) scaleY(${H[j]})`), ease);
-    css += anim(`${p}w`, steps.map(([i, j]) => `transform:translateX(${bx(i) + BW / 2}px) scale(${(j - i) * STEP},${Math.min(H[i], H[j])})`), ease);
-    css += anim(`${p}n`, steps.map((_, n) => `transform:translateY(${-n * 60}px)`), false);
-    css += anim(`${p}b`, bests.map(v => `transform:translateY(${-[...new Set(bests)].indexOf(v) * 60}px)`), false);
-    const end = pct(steps.length * TICK, TOTAL);
-    css += `@keyframes ${p}d{0%{opacity:0}${end}{opacity:1}100%{opacity:1}}#${p}d{animation:${p}d ${TOTAL}s step-end infinite}`;
-    const strip = (id, vals, x) => `<g clip-path="url(#${id}c)"><g id="${id}">${vals.map((v, n) => `<text class="w" x="${x}" y="${352 + n * 60}" font-size="40" fill="${PAPER}">${v}</text>`).join("")}</g></g>
-<clipPath id="${id}c"><rect x="${x - 4}" y="312" width="110" height="52"/></clipPath>`;
+    css += ticks(`${p}i`, steps.map(([i]) => `transform:translateX(${bx(i)}px) scaleY(${H[i]})`), TICK, TOTAL, ease);
+    css += ticks(`${p}j`, steps.map(([, j]) => `transform:translateX(${bx(j)}px) scaleY(${H[j]})`), TICK, TOTAL, ease);
+    css += ticks(`${p}w`, steps.map(([i, j]) => `transform:translateX(${bx(i) + BW / 2}px) scale(${(j - i) * STEP},${Math.min(H[i], H[j])})`), TICK, TOTAL, ease);
+    if (ease) H.forEach((_, b) => { css += ticks(`${p}h${b}`, steps.map(([l, r]) => `opacity:${b < l || b > r ? 0.35 : 1}`), TICK, TOTAL); });
+    steps.forEach((_, n) => { css += showFrom(`${p}m${n}`, n, TICK, TOTAL); });
+    css += showFrom(`${p}d`, steps.length, TICK, TOTAL);
+    const pairs = counter(`${p}n`, steps.map((_, n) => n + 1), x0, 356, "pairs checked", TICK, TOTAL);
+    const top = counter(`${p}b`, bests, x0, 442, "best area", TICK, TOTAL);
+    css += pairs.css + top.css;
+    const mx = j => x0 + 204 + (j - 1) * CELL, my = i => 326 + i * CELL;
+    const cell = (i, j, extra) => `<rect x="${mx(j)}" y="${my(i)}" width="${CELL - 3}" height="${CELL - 3}" rx="2" ${extra}/>`;
     body += `
-<text class="w" x="${x0}" y="52" font-size="23" fill="${PAPER}">${name}</text>
-<text x="${x0 + 340}" y="52" font-size="21" fill="${MUTED}" text-anchor="end">${cost}</text>
+${header(x0, name, cost)}
 <g transform="translate(0 ${FLOOR})"><rect id="${p}w" y="${-UNIT}" width="1" height="${UNIT}" fill="${BLUE}" opacity=".55"/></g>
-${H.map((h, i) => `<rect x="${bx(i)}" y="${FLOOR - h * UNIT}" width="${BW}" height="${h * UNIT}" fill="${BAR}"/>`).join("")}
+${H.map((h, i) => `<rect id="${p}h${i}" x="${bx(i)}" y="${FLOOR - h * UNIT}" width="${BW}" height="${h * UNIT}" fill="${BAR}"/>`).join("")}
 <g transform="translate(0 ${FLOOR})"><rect id="${p}i" y="${-UNIT}" width="${BW}" height="${UNIT}" fill="${YELLOW}"/><rect id="${p}j" y="${-UNIT}" width="${BW}" height="${UNIT}" fill="${YELLOW}"/></g>
 <rect x="${x0}" y="${FLOOR}" width="340" height="2" fill="${MUTED}"/>
-${strip(`${p}n`, steps.map((_, n) => n + 1), x0)}${strip(`${p}b`, [...new Set(bests)], x0 + 150)}
-<text x="${x0}" y="388" font-size="18" fill="${MUTED}">pairs checked</text>
-<text x="${x0 + 150}" y="388" font-size="18" fill="${MUTED}">best area</text>
-<g id="${p}d"><circle cx="${x0 + 312}" cy="338" r="24" fill="${GREEN}"/><path d="M${x0 + 301} 338l8 9l15 -17" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+<text x="${x0}" y="294" font-size="18" fill="${MUTED}">${rule}</text>
+${pairs.svg}${top.svg}
+${naive.map(([i, j]) => cell(i, j, `fill="${BAR}" opacity=".7"`)).join("")}
+${steps.map(([i, j], n) => cell(i, j, `id="${p}m${n}" fill="${YELLOW}"`)).join("")}
+${check(`${p}d`, x0 + 228, 438)}`;
   };
-  // #id rules transform from the svg origin of each translated group
-  panel("a", 50, "Every pair", "O(n²)", naive, false);
-  panel("b", 470, "Two pointers", "O(n)", fast, true);
-  save("two-pointers", 860, 430, "Container With Most Water solved two ways",
-    `Brute force checks ${naive.length} pairs while two pointers checks ${fast.length}. Both find the best area, 49.`, css, body);
+  panel("a", 50, "Every pair", "O(n²)", "Try every combination", naive, false);
+  panel("b", 470, "Two pointers", "O(n)", "Drop the shorter wall each step", fast, true);
+  save("two-pointers", 860, 510, "Container With Most Water solved two ways",
+    `Brute force checks all ${naive.length} pairs. Two pointers drops the shorter wall each step and checks ${fast.length}. Both find the best area, 49. A grid shows which pairs each one had to look at.`, css, body);
+}
+
+// ---------------------------------------------------------------- sliding window
+{
+  const A = [4, 2, 7, 1, 3, 8, 5, 9, 2, 6, 1, 4], K = 5;
+  const sum = s => A.slice(s, s + K).reduce((a, b) => a + b, 0);
+  // one tick per value read: [cell, +1/-1, window start, window size, running sum, best]
+  const naive = [], fast = [];
+  let best = 0;
+  for (let s = 0; s + K <= A.length; s++) {
+    let run = 0;
+    for (let j = s; j < s + K; j++) { run += A[j]; if (j === s + K - 1) best = Math.max(best, run); naive.push([j, 1, s, K, run, best]); }
+  }
+  best = 0;
+  let run = 0;
+  for (let i = 0; i < A.length; i++) {
+    if (i >= K) { run -= A[i - K]; fast.push([i - K, -1, i - K + 1, K - 1, run, best]); }
+    run += A[i];
+    if (i >= K - 1) best = Math.max(best, run);
+    fast.push([i, 1, Math.max(0, i - K + 1), Math.min(i + 1, K), run, best]);
+  }
+  if (best !== Math.max(...A.map((_, s) => (s + K <= A.length ? sum(s) : 0))) || naive.at(-1)[5] !== best) throw new Error("sums disagree");
+
+  const TICK = 0.42, TOTAL = naive.length * TICK + 3.5, W = 28, Y = 138;
+  let css = "", body = `<rect width="860" height="340" rx="14" fill="${INK}"/>`;
+  const panel = (p, x0, name, cost, rule, steps) => {
+    const cx = i => x0 + 2 + i * W;
+    css += ticks(`${p}w`, steps.map(([, , s, k]) => `transform:translateX(${cx(s)}px) scaleX(${k})`), TICK, TOTAL, true);
+    css += ticks(`${p}r`, steps.map(([i]) => `transform:translateX(${cx(i) + W / 2}px)`), TICK, TOTAL);
+    css += ticks(`${p}o`, steps.map(([, sign]) => `opacity:${sign < 0 ? 1 : 0}`), TICK, TOTAL);
+    css += showFrom(`${p}d`, steps.length, TICK, TOTAL);
+    const cs = [counter(`${p}n`, steps.map((_, n) => n + 1), x0, 262, "values read", TICK, TOTAL),
+                counter(`${p}s`, steps.map(s => s[4]), x0 + 112, 262, "window sum", TICK, TOTAL),
+                counter(`${p}b`, steps.map(s => s[5]), x0 + 240, 262, "best sum", TICK, TOTAL)];
+    css += cs.map(c => c.css).join("");
+    body += `
+${header(x0, name, cost)}
+<rect id="${p}w" y="${Y - 26}" width="${W}" height="40" fill="${BLUE}" opacity=".75"/>
+<rect x="${cx(0)}" y="${Y - 26}" width="${W * A.length}" height="40" fill="none" stroke="${BAR}" stroke-width="2"/>
+${A.map((v, i) => `${i ? `<path d="M${cx(i)} ${Y - 26}v40" stroke="${BAR}" stroke-width="2"/>` : ""}<text class="w" x="${cx(i) + W / 2}" y="${Y + 1}" font-size="18" fill="${PAPER}" text-anchor="middle">${v}</text>`).join("")}
+<g id="${p}r"><circle cy="${Y - 43}" r="11" fill="${YELLOW}"/><path d="M-5 ${Y - 43}h10M0 ${Y - 48}v10" stroke="${INK}" stroke-width="3"/><g id="${p}o"><circle cy="${Y - 43}" r="11" fill="${RED}"/><path d="M-5 ${Y - 43}h10" stroke="${INK}" stroke-width="3"/></g></g>
+<text x="${x0}" y="${Y + 44}" font-size="18" fill="${MUTED}">${rule}</text>
+${cs.map(c => c.svg).join("")}${check(`${p}d`, x0 + 316, 182)}`;
+  };
+  panel("a", 50, "Add it all again", "O(n·k)", "Every window starts from zero", naive);
+  panel("b", 470, "Sliding window", "O(n)", "One value leaves, one comes in", fast);
+  save("sliding-window", 860, 340, "Best sum of five neighbours, solved two ways",
+    `Adding every window from scratch reads ${naive.length} values. The sliding window reads ${fast.length}, because it only removes the value that leaves and adds the one that enters. Both find the best sum, ${best}.`, css, body);
+}
+
+// ---------------------------------------------------------------- complexity
+{
+  const N = 16, MAX = 64, X0 = 64, X1 = 500, Y0 = 356, Y1 = 60, T = 10;
+  const x = n => X0 + ((X1 - X0) * n) / N, y = v => Y0 - ((Y0 - Y1) * v) / MAX;
+  const curves = [ // colour, f, last n, name, what I used, label y
+    [RED, n => n * n, 8, "O(n²)", "nested loops", 0],
+    [BLUE, n => n * Math.log2(n), N, "O(n log n)", "sort first", 0],
+    [GREEN, n => n, N, "O(n)", "two pointers, sliding window", 0],
+    ["#A66BE8", n => Math.log2(n), N, "O(log n)", "binary search", -5],
+    [PAPER, () => 1, N, "O(1)", "a formula", 12],
+  ];
+  const line = (f, end) => { const p = []; for (let n = 1; n <= end + 1e-9; n += 0.25) p.push(`${x(n).toFixed(1)} ${y(f(n)).toFixed(1)}`); return "M" + p.join("L"); };
+  const css = `#rev{transform-origin:${X0}px 0;animation:rev ${T}s linear infinite}@keyframes rev{0%{transform:scaleX(0)}60%,100%{transform:scaleX(1)}}
+#head{transform:translateX(${X1}px);animation:head ${T}s linear infinite}@keyframes head{0%{transform:translateX(${X0}px)}60%,100%{transform:translateX(${X1}px)}}`;
+  const body = `<rect width="860" height="420" rx="14" fill="${INK}"/>
+<clipPath id="rc"><rect id="rev" x="${X0}" y="0" width="${X1 - X0 + 3}" height="420"/></clipPath>
+<path d="M${X0} ${Y1 - 10}V${Y0}H${X1}" fill="none" stroke="${BAR}" stroke-width="2"/>
+<path id="head" d="M0 ${Y1 - 10}V${Y0}" stroke="${BAR}" stroke-width="2"/>
+<g clip-path="url(#rc)" fill="none" stroke-width="4" stroke-linejoin="round">${curves.map(([c, f, end]) => `<path d="${line(f, end)}" stroke="${c}"/>`).join("")}</g>
+<text x="${X0}" y="34" font-size="18" fill="${MUTED}">steps</text>
+<text x="${X1}" y="${Y0 + 32}" font-size="18" fill="${MUTED}" text-anchor="end">more data</text>
+${curves.map(([c, f, end, name, use, dy]) => {
+    const lx = x(end) + 14, ly = y(f(end)) + 6 + dy;
+    return `<text class="w" x="${lx}" y="${ly}" font-size="18" fill="${PAPER}">${name}</text><text x="${lx + (name.length > 8 ? 128 : name.length > 6 ? 106 : name.length > 4 ? 76 : 62)}" y="${ly}" font-size="18" fill="${MUTED}">${use}</text>`;
+  }).join("\n")}`;
+  save("complexity", 860, 420, "How the work grows with the input",
+    "Steps needed as the input grows. O(n²) shoots up, O(n log n) climbs steadily, O(n) grows in a straight line, O(log n) barely rises and O(1) stays flat.", css, body);
 }
 
 // ---------------------------------------------------------------- agent loop
